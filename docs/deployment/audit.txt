@@ -1,0 +1,24 @@
+=== 1. Git History Secret Scan ===
++        password: 'Password123',
++        password: 'Password123',
++  it('rejects a weak password with 400', async () => {
++        password: 'short',
++      .send({ role: 'student', identifier: 'juan@student.cspc.example.edu', password: 'wrongpassword' });
+-async function loginAs(email, password) {
++async function loginAs(role, identifier, password) {
+-    .send({ email, password });
++    .send({ role, identifier, password });
++SESSION_SECRET=test-only-secret-not-for-production
++  secret: process.env.SESSION_SECRET || 'dev-only-secret-change-me',
+-  secret: process.env.SESSION_SECRET || 'dev-only-secret-change-me',
++async function loginAs(email, password) {
++    .send({ email, password });
+ 1. Users choose a role (student or faculty) on the login page and log in with ID/email and password.
+-12. Administrators can add, edit (including password reset) and delete professors, and set initial consultation hours.
+ - **Security**: bcrypt-hashed passwords, parameterized queries, httpOnly session cookie, role-based access.
++SESSION_SECRET=change-this-to-a-long-random-string
++cp .env.example .env     # then set SESSION_SECRET
++| Role    | ID         | Password     |
+
+=== 2. npm audit (high & critical) ===
+found 0 vulnerabilities
