@@ -18,10 +18,33 @@
         <div class="slip-date"><small><%= parts[0] %></small><b><%= parts[1] %></b></div>
         <div class="slip-body">
           <h3><%= fmt.display(a.faculty_name) %> <span class="pill <%= a.status %>"><%= a.status.charAt(0).toUpperCase() + a.status.slice(1) %></span></h3>
-          <p><span class="time"><%= fmt.time(a.slot_time) %></span> &middot; <%= a.room %></p>
-          <p>Topic: <%= a.topic %></p>
+          <p><span class="time"><%= fmt.time(a.slot_time) %></span> &middot; <%= a.room %><% if (a.status === 'pending' || a.status === 'approved') { %> &middot; <b><%= fmt.rel(a.appt_date) %></b><% } %></p>
+          <% if (['pending','approved','completed'].indexOf(a.status) !== -1) {
+               var step = a.status === 'pending' ? 1 : (a.status === 'approved' ? 2 : 3); %>
+            <ol class="track" aria-label="Progress">
+              <li class="done">Requested</li>
+              <li class="<%= step > 1 ? 'done' : 'now' %>">Approved</li>
+              <li class="<%= step > 2 ? 'done' : (step === 2 ? 'now' : '') %>">Consultation held</li>
+            </ol>
+          <% } %>
+          <p class="next"><%= a.next %></p>
+          <p>Topic: <%= a.topic %> <span class="tag"><%= a.purpose %></span></p>
+          <% if (a.status === 'declined' && a.decline_reason) { %><p class="reason">Professor's note: <%= a.decline_reason %></p><% } %>
+          <% if (a.rating) { %><p class="stars">You rated this <%= a.rating %> &#9733;<% if (a.feedback) { %> &ndash; <%= a.feedback %><% } %></p>
+          <% } else if (a.status === 'completed') { %>
+            <form method="post" action="/student/appointments/<%= a.id %>/rate" class="rate-form">
+              <label for="r-<%= a.id %>">How was it?</label>
+              <select id="r-<%= a.id %>" name="rating" required>
+                <option value="">Rate</option>
+                <% [5,4,3,2,1].forEach(function (n) { %><option value="<%= n %>"><%= n %> &#9733;</option><% }) %>
+              </select>
+              <input name="feedback" maxlength="200" placeholder="Optional comment" aria-label="Comment">
+              <button class="btn ghost small" type="submit">Send rating</button>
+            </form>
+          <% } %>
         </div>
         <div class="slip-actions">
+          <% if (a.status === 'approved') { %><a class="btn ghost small" href="/student/appointments/<%= a.id %>/calendar.ics">Add to calendar</a><% } %>
           <% if (a.status === 'pending' || a.status === 'approved') { %>
             <form method="post" action="/student/appointments/<%= a.id %>/cancel" onsubmit="return confirm('Cancel this appointment?')">
               <button class="btn danger small" type="submit">Cancel</button>

@@ -4,13 +4,15 @@
   <% } %>
   <% facultyList.forEach(function (f) {
        var initials = f.display.replace('Prof. ', '').split(' ').map(function (s) { return s[0]; }).join('').toUpperCase(); %>
-    <article class="fcard<%= f.onLeave ? ' leave' : '' %>" data-faculty="<%= f.id %>">
+    <article class="fcard<%= f.onLeave ? ' leave' : '' %>" data-faculty="<%= f.id %>" data-name="<%= f.display %>" data-room="<%= f.room %>">
       <div class="fcard-main">
         <div class="avatar" aria-hidden="true"><%= initials %></div>
         <div>
           <h3><%= f.display %> <span class="badge <%= f.badge.cls %>"><%= f.badge.text %></span></h3>
-          <p class="fmeta"><%= f.subject %> &middot; <%= f.room %></p>
+          <p class="fmeta"><%= f.subject %> &middot; <%= f.room %><% if (f.ratingCount) { %> &middot; <span class="stars" title="<%= f.ratingCount %> ratings"><%= f.rating %> &#9733;</span><% } %></p>
+          <% if (f.status) { %><p class="fstatus js-status" data-faculty="<%= f.id %>"><i class="dot <%= f.status.key %>"></i><b><%= f.status.label %></b><% if (f.status.note) { %><span> &ndash; <%= f.status.note %></span><% } %></p><% } %>
           <p class="ftime"><%= f.timeText %></p>
+          <% if (f.replyText && !f.onLeave) { %><p class="freply"><%= f.replyText %></p><% } %>
         </div>
         <div class="fcard-action">
           <% if (f.onLeave) { %>
@@ -39,7 +41,7 @@
   <div class="dialog-body">
     <div class="tick" aria-hidden="true">&#10003;</div>
     <h2>BOOKING CONFIRMED</h2>
-    <p>Your request was sent to the professor. You'll see their answer under My appointments.</p>
+    <p>Your request was sent. It is <b>not final</b> until the professor approves it. You'll get a notification when they reply.</p>
     <a class="btn mark block" href="/student/appointments">View my appointments</a>
   </div>
 </dialog>

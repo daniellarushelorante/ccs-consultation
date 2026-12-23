@@ -1,0 +1,57 @@
+<%- include('partials/header') %>
+<div class="page-head"><div><h1>How it works</h1><p>Everything you need to use the system, in one page.</p></div></div>
+
+<section class="section">
+  <h2>Your steps</h2>
+  <ol class="steps">
+  <% if (role === 'student') { %>
+    <li><b>Find a professor.</b> On Home, check the status dot (is the professor in the office today?), the schedule and how fast they usually reply.</li>
+    <li><b>Pick a day and a time.</b> Open View schedule, choose a day, a time and what you need help with. Read the summary before you confirm.</li>
+    <li><b>Wait for approval.</b> Your booking is only a request until the professor approves it. You get a notification either way.</li>
+    <li><b>Go to the consultation.</b> Approved bookings show the room and the date. Use Add to calendar so you get a reminder.</li>
+    <li><b>Rate it.</b> After the consultation, rate it under My appointments.</li>
+  <% } else if (role === 'faculty') { %>
+    <li><b>Set your availability.</b> Under My availability, add the times students may book and mark leave if you are away.</li>
+    <li><b>Update your office status.</b> On the Dashboard, tell students if you are in your office, in class or in a meeting. It resets every day.</li>
+    <li><b>Answer requests.</b> Approve or decline from the Dashboard or Requests. A short reason helps the student rebook.</li>
+    <li><b>Hold the consultation.</b> Today's schedule shows each student and topic. Past approved sessions are marked completed automatically.</li>
+    <li><b>Reply quickly.</b> Students see how fast you usually answer, and your average rating.</li>
+  <% } else { %>
+    <li><b>Check the dashboard.</b> Totals, bookings by status, why students book and student ratings.</li>
+    <li><b>Manage professors.</b> Add or edit accounts, reset passwords and set first consultation hours.</li>
+    <li><b>Review records.</b> Filter by status, date or text, cancel a booking, or export CSV. Everyone affected is notified.</li>
+  <% } %>
+  </ol>
+</section>
+
+<section class="section">
+  <h2>What each status means</h2>
+  <dl class="glossary">
+    <dt><span class="pill pending">Pending</span></dt><dd>Sent to the professor. Not final yet.</dd>
+    <dt><span class="pill approved">Approved</span></dt><dd>The professor agreed. Be there at the date and time shown.</dd>
+    <dt><span class="pill declined">Declined</span></dt><dd>The professor said no. Their note may suggest another time.</dd>
+    <dt><span class="pill completed">Completed</span></dt><dd>The date passed after approval. Students can rate it.</dd>
+    <dt><span class="pill cancelled">Cancelled</span></dt><dd>Cancelled by the student or the administrator.</dd>
+    <dt><span class="pill expired">Expired</span></dt><dd>The date passed before the professor replied.</dd>
+  </dl>
+</section>
+
+<section class="section">
+  <h2>What the dots mean</h2>
+  <dl class="glossary">
+    <dt><i class="dot in"></i>In office</dt><dd>The professor is in their room today.</dd>
+    <dt><i class="dot class"></i>In class</dt><dd>Teaching. Replies may be slower.</dd>
+    <dt><i class="dot busy"></i>In a meeting</dt><dd>Busy for now. Check the note for a return time.</dd>
+    <dt><i class="dot away"></i>Away</dt><dd>Not on campus.</dd>
+    <dt><i class="dot none"></i>No update today</dt><dd>The professor has not posted a status today. Booking still works.</dd>
+  </dl>
+</section>
+
+<section class="section">
+  <h2>Common questions</h2>
+  <details class="faq"><summary>Why does it say BOOKING CONFIRMED if I still need approval?</summary><p>It confirms that your request was saved and sent. The consultation is final only when the status turns Approved.</p></details>
+  <details class="faq"><summary>Why can't I see times on a day?</summary><p>That professor has no open times on that weekday in the next 4 weeks, is on leave, or the times are already taken.</p></details>
+  <details class="faq"><summary>Can I change a booking?</summary><p>Cancel it under My appointments, then book a new time.</p></details>
+  <details class="faq"><summary>I forgot my password.</summary><p>Ask the college administrator to reset it.</p></details>
+</section>
+<%- include('partials/footer') %>

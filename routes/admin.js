@@ -4,6 +4,8 @@ const db = require('../db');
 const d = require('../utils/dates');
 const { requireRole } = require('../middleware/auth');
 const { adminNav } = require('../utils/nav');
+const { PURPOSES } = require('../utils/purposes');
+const { notify } = require('../utils/notify');
 
 const router = express.Router();
 router.use(requireRole('admin'));
@@ -62,9 +64,18 @@ router.get('/dashboard', (req, res) => {
     ORDER BY a.created_at DESC, a.id DESC LIMIT 6
   `).all();
 
+  const purposeRows = PURPOSES.map((p) => ({ purpose: p, count: one('SELECT COUNT(*) AS c FROM appointments WHERE purpose = ?', p) }));
+  const maxPurpose = Math.max(1, ...purposeRows.map((p) => p.count));
+  const rating = db.prepare('SELECT ROUND(AVG(rating), 1) AS avg, COUNT(rating) AS n FROM appointments').get();
+  const topRated = db.prepare(`
+    SELECT u.full_name, ROUND(AVG(a.rating), 1) AS avg, COUNT(a.rating) AS n
+    FROM appointments a JOIN users u ON u.id = a.faculty_id
+    WHERE a.rating IS NOT NULL GROUP BY u.id HAVING n >= 1 ORDER BY avg DESC, n DESC LIMIT 3
+  `).all();
+
   const activity = db.prepare('SELECT admin_name, action, created_at FROM activity_log ORDER BY id DESC LIMIT 8').all();
 
-  page(res, 'dashboard', 'dashboard', { title: 'Admin dashboard', stats, byStatus, maxStatus, busiest, recent, activity });
+  page(res, 'dashboard', 'dashboard', { title: 'Admin dashboard', purposeRows, maxPurpose, rating, topRated, stats, byStatus, maxStatus, busiest, recent, activity });
 });
 
 /* ------------------------------------------------------------------ */
@@ -262,7 +273,7 @@ function filteredAppointments(query, limit) {
   }
 
   const rows = db.prepare(`
-    SELECT a.id, a.appt_date, a.slot_time, a.topic, a.status, a.created_at,
+    SELECT a.id, a.appt_date, a.slot_time, a.topic, a.purpose, a.status, a.created_at,
            s.full_name AS student, s.student_id, f.full_name AS faculty, p.subject
     FROM appointments a
     JOIN users s ON s.id = a.student_id
@@ -290,9 +301,9 @@ function csvCell(value) {
 
 router.get('/appointments.csv', (req, res) => {
   const { rows } = filteredAppointments(req.query, 100000);
-  const head = ['Date', 'Time', 'Student', 'Student ID', 'Professor', 'Subject', 'Topic', 'Status', 'Booked on'];
+  const head = ['Date', 'Time', 'Student', 'Student ID', 'Professor', 'Subject', 'Purpose', 'Topic', 'Status', 'Booked on'];
   const lines = [head.map(csvCell).join(',')].concat(rows.map((r) =>
-    [r.appt_date, d.fmtTime(r.slot_time), r.student, r.student_id, r.faculty, r.subject, r.topic, r.status, r.created_at]
+    [r.appt_date, d.fmtTime(r.slot_time), r.student, r.student_id, r.faculty, r.subject, r.purpose, r.topic, r.status, r.created_at]
       .map(csvCell).join(',')));
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="consultations-${d.today()}.csv"`);
@@ -302,8 +313,14 @@ router.get('/appointments.csv', (req, res) => {
 
 router.post('/appointments/:id/cancel', (req, res) => {
   const id = idParam(req);
+  const appt = id && db.prepare("SELECT student_id, faculty_id, appt_date, slot_time FROM appointments WHERE id = ? AND status IN ('pending','approved')").get(id);
   const result = id && db.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ? AND status IN ('pending','approved')").run(id);
-  if (result && result.changes) log(req, `Cancelled appointment #${id}`);
+  if (result && result.changes) {
+    log(req, `Cancelled appointment #${id}`);
+    const msg = `The administrator cancelled the consultation on ${d.fmtWithDay(appt.appt_date)}, ${d.fmtTime(appt.slot_time)}.`;
+    notify(appt.student_id, msg, '/student/appointments');
+    notify(appt.faculty_id, msg, '/faculty/requests');
+  }
   const back = String(req.body.back || '');
   flashTo(req, res, result && result.changes ? 'success' : 'error',
     result && result.changes ? 'Appointment cancelled.' : 'That appointment cannot be cancelled.',

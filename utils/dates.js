@@ -92,6 +92,15 @@ function fmtLong(s) {
   return `${DAYS_FULL[d.getDay()]}, ${MONTHS_FULL[d.getMonth()]} ${d.getDate()}`;
 }
 
+// "today", "tomorrow", "in 3 days", "2 days ago"
+function relDay(s) {
+  const diff = Math.round((parseYmd(s) - parseYmd(today())) / 86400000);
+  if (diff === 0) return 'today';
+  if (diff === 1) return 'tomorrow';
+  if (diff === -1) return 'yesterday';
+  return diff > 0 ? `in ${diff} days` : `${-diff} days ago`;
+}
+
 function greeting() {
   const h = new Date().getHours();
   if (h < 12) return 'Good morning';
@@ -115,5 +124,5 @@ function facultyLastName(fullName) {
 module.exports = {
   DAYS, WEEKDAYS, ymd, parseYmd, isValidYmd, today, nowHM, addDays, dayOfDate,
   nextDateForDay, weekRange, addMinutes, fmtTime, fmtRange, fmtShort, fmtWithDay,
-  fmtLong, greeting, facultyDisplay, facultyLastName,
+  fmtLong, relDay, greeting, facultyDisplay, facultyLastName,
 };

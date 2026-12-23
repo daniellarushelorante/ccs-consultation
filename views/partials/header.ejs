@@ -20,11 +20,20 @@
         <% }) %>
       </nav>
       <div class="who">
+        <a class="bell" href="/help">Help</a>
+        <a class="bell" href="/notifications">Notifications<% if (unread) { %><span class="bell-count" aria-label="<%= unread %> unread"><%= unread %></span><% } %></a>
         <span><%= user.name %></span>
         <form method="post" action="/logout"><button class="link-btn" type="submit">Log out</button></form>
       </div>
     </div>
   </header>
   <main class="page">
+    <% if (showTip) { %>
+      <div class="tip" role="note">
+        <p><b>New here?</b> The 1-minute guide shows how booking works, what each status means, and what to do next.</p>
+        <a class="btn small" href="/help">Read the guide</a>
+        <form method="post" action="/help/dismiss"><button class="btn ghost small" type="submit">Got it</button></form>
+      </div>
+    <% } %>
     <% if (flash) { %><div class="flash <%= flash.type %>" role="status"><%= flash.text %></div><% } %>
 <% } %>

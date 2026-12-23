@@ -1,0 +1,18 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <div><h1>Notifications</h1><p>Replies, requests and changes to your consultations.</p></div>
+  <% if (items.length) { %><form method="post" action="/notifications/clear"><button class="btn ghost" type="submit">Clear all</button></form><% } %>
+</div>
+<% if (!items.length) { %>
+  <div class="empty">Nothing yet. When a professor replies or a request comes in, it shows up here.</div>
+<% } else { %>
+  <ul class="notes">
+    <% items.forEach(function (n) { %>
+      <li class="<%= n.read ? '' : 'is-new' %>">
+        <% if (n.link) { %><a href="<%= n.link %>"><%= n.text %></a><% } else { %><span><%= n.text %></span><% } %>
+        <small><%= n.created_at %></small>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
+<%- include('partials/footer') %>

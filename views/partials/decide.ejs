@@ -1,0 +1,9 @@
+<form method="post" action="/faculty/requests/<%= p.id %>/approve"><button class="btn small" type="submit">Approve</button></form>
+<details class="decline">
+  <summary class="btn danger small">Decline</summary>
+  <form method="post" action="/faculty/requests/<%= p.id %>/decline" class="decline-form">
+    <label for="reason-<%= p.id %>">Reason for the student (optional)</label>
+    <input id="reason-<%= p.id %>" name="reason" maxlength="140" placeholder="I'm in class then. Try Thursday.">
+    <button class="btn danger small" type="submit">Send decline</button>
+  </form>
+</details>

@@ -43,6 +43,32 @@
   </section>
 </div>
 
+<div class="two-col">
+  <section class="section">
+    <h2>Why students book</h2>
+    <div class="panel bars">
+      <% purposeRows.forEach(function (p) { %>
+        <div class="bar-row">
+          <span class="bar-label"><%= p.purpose %></span>
+          <span class="bar-track"><span class="bar-fill approved" style="width: <%= Math.round(p.count / maxPurpose * 100) %>%"></span></span>
+          <b><%= p.count %></b>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+  <section class="section">
+    <h2>Student ratings</h2>
+    <div class="panel">
+      <% if (!rating.n) { %><p class="muted">No ratings yet.</p><% } else { %>
+        <p class="big-rating"><b><%= rating.avg %></b> of 5 <span class="muted">from <%= rating.n %> rating<%= rating.n === 1 ? '' : 's' %></span></p>
+        <ol class="rank">
+          <% topRated.forEach(function (t) { %><li><span><%= fmt.display(t.full_name) %></span><b><%= t.avg %> &#9733;</b></li><% }) %>
+        </ol>
+      <% } %>
+    </div>
+  </section>
+</div>
+
 <section class="section">
   <h2>Latest bookings <a class="more" href="/admin/appointments">See all records</a></h2>
   <% if (!recent.length) { %>

@@ -15,6 +15,7 @@ app.set('views', path.join(__dirname, 'views'));
 app.locals.fmt = {
   time: dates.fmtTime,
   short: dates.fmtShort,
+  rel: dates.relDay,
   withDay: dates.fmtWithDay,
   display: dates.facultyDisplay,
 };
@@ -91,6 +92,8 @@ app.use(session({
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
   res.locals.flash = req.session.flash || null;
+  res.locals.unread = 0;
+  res.locals.showTip = false;
   delete req.session.flash;
   next();
 });
@@ -100,6 +103,8 @@ app.use('/', require('./routes/auth'));
 app.use('/student', require('./routes/student'));
 app.use('/faculty', require('./routes/faculty'));
 app.use('/admin', require('./routes/admin'));
+app.use('/notifications', require('./routes/notifications'));
+app.use('/help', require('./routes/help'));
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 

@@ -6,11 +6,34 @@
   </div>
 </div>
 
-<section class="stats" aria-label="Summary">
+<p class="focus<%= stats.pending ? ' hot' : '' %>" role="status"><%= focus %></p>
+
+<section class="panel status-panel" aria-labelledby="status-h">
+  <div>
+    <h2 id="status-h">Your office status</h2>
+    <p>Students see this live on every professor card today. It resets tomorrow, so it never goes stale.</p>
+  </div>
+  <form method="post" action="/faculty/status" class="status-form">
+    <div class="status-pick" role="radiogroup" aria-label="Status">
+      <% Object.keys(statusOptions).forEach(function (k) { %>
+        <label class="status-opt <%= statusOptions[k].cls %>">
+          <input type="radio" name="status" value="<%= k %>" <%= status.key === k ? 'checked' : '' %> required>
+          <span><i class="dot <%= statusOptions[k].cls %>"></i><%= statusOptions[k].label %></span>
+        </label>
+      <% }) %>
+    </div>
+    <div class="field"><label for="note">Note (optional)</label>
+      <input id="note" name="note" maxlength="80" value="<%= status.note %>" placeholder="Back at 11 AM"></div>
+    <button class="btn mark" type="submit">Update status</button>
+  </form>
+</section>
+
+<section class="stats stats-5" aria-label="Summary">
   <div class="stat<%= stats.pending ? ' hot' : '' %>"><b><%= stats.pending %></b><span>Pending requests</span></div>
   <div class="stat"><b><%= stats.today %></b><span>Today</span></div>
   <div class="stat"><b><%= stats.week %></b><span>Later this week</span></div>
   <div class="stat"><b><%= stats.completed %></b><span>Completed</span></div>
+  <div class="stat"><b><%= rate.n ? rate.avg + ' \u2605' : '-' %></b><span><%= rate.n ? rate.n + ' student rating' + (rate.n === 1 ? '' : 's') : 'No ratings yet' %></span></div>
 </section>
 
 <section class="section">
@@ -26,10 +49,10 @@
             <h3><%= p.full_name %></h3>
             <p><%= p.program %>, Year <%= p.year_level %></p>
             <p><span class="time"><%= fmt.withDay(p.appt_date) %>, <%= fmt.time(p.slot_time) %></span> &middot; <%= p.topic %></p>
+            <p><span class="tag"><%= p.purpose %></span></p>
           </div>
           <div class="slip-actions">
-            <form method="post" action="/faculty/requests/<%= p.id %>/approve"><button class="btn small" type="submit">Approve</button></form>
-            <form method="post" action="/faculty/requests/<%= p.id %>/decline"><button class="btn danger small" type="submit">Decline</button></form>
+            <%- include('../partials/decide', { p: p }) %>
           </div>
         </article>
       <% }) %>

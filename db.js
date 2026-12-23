@@ -100,6 +100,33 @@ CREATE TABLE IF NOT EXISTS activity_log (
 
 migrateUsersTable();
 
+function addColumn(table, col, def) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+  }
+}
+addColumn('faculty_profiles', 'office_status', "TEXT NOT NULL DEFAULT 'in'");
+addColumn('faculty_profiles', 'status_note', 'TEXT');
+addColumn('faculty_profiles', 'status_updated', 'TEXT');
+addColumn('appointments', 'purpose', "TEXT NOT NULL DEFAULT 'Other'");
+addColumn('appointments', 'decline_reason', 'TEXT');
+addColumn('appointments', 'rating', 'INTEGER');
+addColumn('appointments', 'feedback', 'TEXT');
+addColumn('appointments', 'responded_at', 'TEXT');
+addColumn('users', 'tour_done', 'INTEGER NOT NULL DEFAULT 0');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS notifications (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text       TEXT NOT NULL,
+  link       TEXT,
+  read       INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications (user_id, read);
+`);
+
 // There must always be one administrator account.
 function ensureAdmin() {
   if (db.prepare("SELECT 1 FROM users WHERE role = 'admin'").get()) return;
@@ -167,6 +194,17 @@ function seed() {
   for (let i = 1; i <= 28; i++) {
     insertAppt.run(people[i % 3], reyes, dates.addDays(t, -i), '13:00', 'Consultation', 'completed');
   }
+
+  // Demo extras: purposes, ratings, a live office status and a welcome notification
+  const purposes = ['Capstone / Thesis', 'Grades', 'Academic advising', 'Project help', 'Other'];
+  const done = db.prepare("SELECT id FROM appointments WHERE status = 'completed' ORDER BY id").all();
+  const setExtra = db.prepare('UPDATE appointments SET purpose = ?, rating = ?, feedback = ? WHERE id = ?');
+  done.forEach((r, i) => setExtra.run(purposes[i % 5], i % 7 === 0 ? null : 4 + (i % 3 === 0 ? 1 : 0) - (i % 11 === 0 ? 2 : 0), i % 6 === 1 ? 'Clear advice and finished on time.' : null, r.id));
+  db.prepare("UPDATE appointments SET purpose = 'Capstone / Thesis' WHERE status IN ('pending','approved')").run();
+  db.prepare("UPDATE faculty_profiles SET office_status = 'in', status_note = 'Open for walk-ins until 3 PM', status_updated = datetime('now','localtime') WHERE user_id = ?").run(reyes);
+  db.prepare("UPDATE faculty_profiles SET office_status = 'class', status_note = 'Back at 11 AM', status_updated = datetime('now','localtime') WHERE user_id = (SELECT id FROM users WHERE user_id = 'FAC-002')").run();
+  db.prepare("UPDATE appointments SET responded_at = datetime(created_at, '+' || (1 + (id % 4)) || ' hours') WHERE status IN ('completed','approved')").run();
+  db.prepare('INSERT INTO notifications (user_id, text, link) VALUES (?, ?, ?)').run(juan, 'Welcome! Your consultation requests and the professors\' replies will show up here.', '/student/appointments');
 }
 
 seed();

@@ -14,10 +14,10 @@
             <h3><%= p.full_name %></h3>
             <p><%= p.program %>, Year <%= p.year_level %></p>
             <p><span class="time"><%= fmt.withDay(p.appt_date) %>, <%= fmt.time(p.slot_time) %></span> &middot; <%= p.topic %></p>
+            <p><span class="tag"><%= p.purpose %></span></p>
           </div>
           <div class="slip-actions">
-            <form method="post" action="/faculty/requests/<%= p.id %>/approve"><button class="btn small" type="submit">Approve</button></form>
-            <form method="post" action="/faculty/requests/<%= p.id %>/decline"><button class="btn danger small" type="submit">Decline</button></form>
+            <%- include('../partials/decide', { p: p }) %>
           </div>
         </article>
       <% }) %>

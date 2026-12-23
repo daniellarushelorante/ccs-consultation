@@ -1,5 +1,6 @@
 const db = require('../db');
 const d = require('./dates');
+const { STATUSES } = require('./purposes');
 
 const SLOT_MINUTES = 30;
 
@@ -57,10 +58,33 @@ function summary(facultyId) {
   return { days, timeText: `${dayText}, ${d.fmtRange(first, last)}` };
 }
 
+// A status only counts for the day it was set, so yesterday's "In office" never misleads anyone.
+function officeStatus(f, leave) {
+  if (leave) return null;
+  const fresh = f.status_updated && f.status_updated.slice(0, 10) === d.today();
+  const meta = STATUSES[f.office_status];
+  if (!fresh || !meta) return { key: 'none', label: 'No update today', note: '' };
+  return { key: f.office_status, label: meta.label, note: f.status_note || '' };
+}
+
+// How fast a professor usually answers, based on past replies (needs 3+ to be meaningful).
+function replyText(facultyId) {
+  const r = db.prepare(`SELECT AVG((julianday(responded_at) - julianday(created_at)) * 24) AS h, COUNT(*) AS n
+    FROM appointments WHERE faculty_id = ? AND responded_at IS NOT NULL`).get(facultyId);
+  if (!r.n || r.n < 3) return '';
+  if (r.h < 1) return 'Usually replies within an hour';
+  if (r.h < 24) { const h = Math.round(r.h); return `Usually replies in about ${h} hour${h === 1 ? '' : 's'}`; }
+  const days = Math.round(r.h / 24);
+  return `Usually replies in about ${days} day${days === 1 ? '' : 's'}`;
+}
+
 function listFaculty(search) {
   const q = `%${search || ''}%`;
   const rows = db.prepare(`
-    SELECT u.id, u.full_name, p.subject, p.room, p.on_leave_until
+    SELECT u.id, u.full_name, p.subject, p.room, p.on_leave_until,
+      p.office_status, p.status_note, p.status_updated,
+      (SELECT ROUND(AVG(rating), 1) FROM appointments a WHERE a.faculty_id = u.id AND a.rating IS NOT NULL) AS avg_rating,
+      (SELECT COUNT(rating) FROM appointments a WHERE a.faculty_id = u.id) AS rating_count
     FROM users u JOIN faculty_profiles p ON p.user_id = u.id
     WHERE u.role = 'faculty' AND (u.full_name LIKE ? OR p.subject LIKE ?)
     ORDER BY u.full_name
@@ -85,6 +109,10 @@ function listFaculty(search) {
 
     return {
       id: f.id,
+      room: f.room,
+      replyText: replyText(f.id),
+      status: officeStatus(f, leave),
+      rating: f.avg_rating, ratingCount: f.rating_count,
       display: d.facultyDisplay(f.full_name),
       subject: f.subject,
       room: f.room,
@@ -117,4 +145,4 @@ function collectNotices(studentId) {
   return notices;
 }
 
-module.exports = { isFaculty, slotsForDate, openSlots, listFaculty, collectNotices, SLOT_MINUTES };
+module.exports = { replyText, officeStatus, isFaculty, slotsForDate, openSlots, listFaculty, collectNotices, SLOT_MINUTES };

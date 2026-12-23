@@ -36,6 +36,24 @@ To start clean, delete the `data/` folder and remove the `seed()` call in `db.js
 4. **Admin** (Administrator login link): the dashboard shows totals, bookings by status, the busiest professors, the latest bookings and a log of admin actions. **Professors** adds, edits (including password reset) and deletes faculty accounts and can create their first consultation slots. **Students** lists and deletes student accounts. **Records** lists every booking, with search, status and date filters, cancel, and CSV export.
 5. Faculty Dashboard shows Pending requests, Today, Later this week, Completed, the pending request cards (Approve / Decline) and today's schedule with student and topic. **My availability** manages slots and leave.
 
+## New in this version
+
+- **Live office status**: professors set In office / In class / In a meeting / Away with a note; students see it on every card and it refreshes every 20 seconds. It resets daily.
+- **Purpose tags**: students pick Capstone / Thesis, Grades, Academic advising, Project help or Other when booking; the admin dashboard shows why students book.
+- **Notifications**: a bell for every role. Professors are told about new, changed and cancelled requests; students about approvals, declines and admin cancellations.
+- **Decline with a reason**: the student sees the professor's note and can rebook.
+- **Ratings**: students rate completed consultations (1 to 5 stars); averages show on faculty cards, the faculty dashboard and the admin dashboard.
+- **Add to calendar**: approved consultations download as an `.ics` file with a 30-minute reminder.
+- **Philippine time**: the server defaults to `TZ=Asia/Manila`, so "today" is correct on any host.
+
+### Clarity features
+
+- **Booking summary**: before confirming, students see one sentence with professor, date, time, room and purpose, plus a reminder that the booking is final only after approval.
+- **Progress tracker and next step**: every appointment shows Requested / Approved / Consultation held, a plain sentence on what to do next, and "today / tomorrow / in 3 days".
+- **Usually replies in about N hours**: calculated from the professor's past replies (needs 3 or more).
+- **What's next banner** on the student home, and a **focus line** on the faculty dashboard.
+- **Help page** with steps per role, a status glossary, a legend for the office-status dots and a short FAQ, plus a dismissible first-time tip.
+
 ## Access control
 
 - Sessions via express-session (httpOnly cookie, regenerated on login, destroyed on logout).

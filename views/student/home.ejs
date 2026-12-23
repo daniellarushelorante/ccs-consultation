@@ -6,5 +6,12 @@
     <p>Choose a professor, open their schedule, then pick a day and time.</p>
   </div>
 </div>
+<% if (upcoming || waiting) { %>
+<section class="nextup" aria-label="What's next">
+  <% if (upcoming) { %><div><small>Your next consultation</small><b><%= fmt.withDay(upcoming.appt_date) %>, <%= fmt.time(upcoming.slot_time) %> (<%= fmt.rel(upcoming.appt_date) %>)</b><span><%= fmt.display(upcoming.full_name) %> &middot; <%= upcoming.room %></span></div><% } %>
+  <% if (waiting) { %><div><small>Waiting for a reply</small><b><%= waiting %> request<%= waiting === 1 ? '' : 's' %></b><span>You'll get a notification when a professor answers.</span></div><% } %>
+  <a class="btn ghost small" href="/student/appointments">See details</a>
+</section>
+<% } %>
 <%- include('../partials/faculty-list') %>
 <%- include('../partials/footer') %>

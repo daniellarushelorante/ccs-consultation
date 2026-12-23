@@ -3,6 +3,8 @@ const db = require('../db');
 const d = require('../utils/dates');
 const { requireRole } = require('../middleware/auth');
 const { facultyNav } = require('../utils/nav');
+const { STATUSES } = require('../utils/purposes');
+const { notify } = require('../utils/notify');
 
 const router = express.Router();
 router.use(requireRole('faculty'));
@@ -10,7 +12,7 @@ router.use(requireRole('faculty'));
 router.get('/', (req, res) => res.redirect('/faculty/dashboard'));
 
 const pendingQuery = `
-  SELECT a.id, a.appt_date, a.slot_time, a.topic, s.full_name, s.program, s.year_level
+  SELECT a.id, a.appt_date, a.slot_time, a.topic, a.purpose, s.full_name, s.program, s.year_level
   FROM appointments a JOIN users s ON s.id = a.student_id
   WHERE a.faculty_id = ? AND a.status = 'pending'
   ORDER BY a.appt_date, a.slot_time
@@ -30,6 +32,12 @@ router.get('/dashboard', (req, res) => {
   };
 
   const pending = db.prepare(pendingQuery).all(me.id);
+  const focus = pending.length
+    ? `${pending.length} request${pending.length === 1 ? ' is' : 's are'} waiting for your answer. The earliest is ${d.fmtWithDay(pending[0].appt_date)} (${d.relDay(pending[0].appt_date)}). Students see how fast you usually reply.`
+    : "You're all caught up. New requests will appear here and in Notifications.";
+  const rate = db.prepare('SELECT ROUND(AVG(rating), 1) AS avg, COUNT(rating) AS n FROM appointments WHERE faculty_id = ?').get(me.id);
+  const profile = db.prepare('SELECT office_status, status_note, status_updated FROM faculty_profiles WHERE user_id = ?').get(me.id);
+  const status = require('../utils/faculty').officeStatus(profile, false);
 
   const dayName = d.DAYS[new Date().getDay()];
   const avail = db.prepare('SELECT slot_time FROM availability WHERE faculty_id = ? AND day = ?').all(me.id, dayName).map((r) => r.slot_time);
@@ -54,7 +62,7 @@ router.get('/dashboard', (req, res) => {
     title: 'Dashboard', nav: facultyNav, active: 'dashboard',
     greeting: d.greeting(), name: d.facultyLastName(me.name),
     subtitle: `${d.fmtLong(t)}. You have ${stats.today} consultation${stats.today === 1 ? '' : 's'} today.`,
-    stats, pending, schedule, scripts: [],
+    stats, pending, focus, schedule, rate, status, statusOptions: STATUSES, scripts: [],
   });
 });
 
@@ -73,10 +81,34 @@ router.get('/requests', (req, res) => {
   });
 });
 
+router.post('/status', (req, res) => {
+  const key = String(req.body.status || '');
+  const note = String(req.body.note || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  if (!STATUSES[key]) {
+    req.session.flash = { type: 'error', text: 'Choose a status.' };
+    return res.redirect('/faculty/dashboard');
+  }
+  db.prepare("UPDATE faculty_profiles SET office_status = ?, status_note = ?, status_updated = datetime('now','localtime') WHERE user_id = ?")
+    .run(key, note || null, req.session.user.id);
+  req.session.flash = { type: 'success', text: `Students now see you as "${STATUSES[key].label}".` };
+  res.redirect('/faculty/dashboard');
+});
+
 function decide(status) {
   return (req, res) => {
-    const result = db.prepare("UPDATE appointments SET status = ? WHERE id = ? AND faculty_id = ? AND status = 'pending'")
-      .run(status, Number(req.params.id), req.session.user.id);
+    const id = Number(req.params.id);
+    const reason = status === 'declined' ? String(req.body.reason || '').trim().replace(/\s+/g, ' ').slice(0, 140) : '';
+    const appt = db.prepare("SELECT student_id, appt_date, slot_time FROM appointments WHERE id = ? AND faculty_id = ? AND status = 'pending'")
+      .get(id, req.session.user.id);
+    const result = db.prepare("UPDATE appointments SET status = ?, decline_reason = ?, responded_at = datetime('now') WHERE id = ? AND faculty_id = ? AND status = 'pending'")
+      .run(status, reason || null, id, req.session.user.id);
+    if (result.changes && appt) {
+      const who = d.facultyDisplay(req.session.user.name);
+      const when = `${d.fmtWithDay(appt.appt_date)}, ${d.fmtTime(appt.slot_time)}`;
+      notify(appt.student_id,
+        status === 'approved' ? `${who} approved your consultation on ${when}.` : `${who} declined ${when}${reason ? `: "${reason}"` : '.'} You can pick another time.`,
+        '/student/appointments');
+    }
     req.session.flash = result.changes
       ? { type: 'success', text: status === 'approved' ? 'Request approved.' : 'Request declined.' }
       : { type: 'error', text: 'That request is no longer pending.' };
