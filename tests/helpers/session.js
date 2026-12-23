@@ -1,12 +1,12 @@
 const request = require('supertest');
 const app = require('../../app');
 
-async function loginAs(email, password) {
+async function loginAs(role, identifier, password) {
   const agent = request.agent(app);
   await agent
     .post('/login')
     .type('form')
-    .send({ email, password });
+    .send({ role, identifier, password });
   return agent;
 }
 
